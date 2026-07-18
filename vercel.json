@@ -1,7 +1,0 @@
-{
-  "functions": {
-    "api/tahlil.js": {
-      "runtime": "nodejs20.x"
-    }
-  }
-}
