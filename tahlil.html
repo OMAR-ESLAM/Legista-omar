@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEGISTA — تحليل القضية بالذكاء الاصطناعي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg-1: #1C1128;
+  --bg-2: #2A1B3D;
+  --surface: #2A1F3B;
+  --surface-2: #382A4D;
+  --surface-3: #443560;
+  --gold: #C9A227;
+  --gold-soft: #E8D28A;
+  --seal: #C0463C;
+  --seal-soft: #E8877A;
+  --sage: #4FBF8B;
+  --amber: #E8A33D;
+  --ink: #F5EFE6;
+  --muted: #B3A6C9;
+  --muted-2: #8B7DA3;
+  --border: rgba(201,162,39,0.20);
+  --border-soft: rgba(245,239,230,0.08);
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { max-width: 100%; overflow-x: hidden; }
+body {
+  font-family: 'Cairo', sans-serif;
+  background:
+    radial-gradient(1100px 700px at 85% -10%, rgba(201,162,39,0.10), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(79,191,139,0.06), transparent 55%),
+    linear-gradient(160deg, var(--bg-1), var(--bg-2) 65%, #241833);
+  background-attachment: fixed;
+  color: var(--ink);
+  min-height: 100vh;
+}
+::selection { background: rgba(201,162,39,0.35); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+ 
+/* NAV */
+nav { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1000; width: calc(100% - 32px); max-width: 1180px; display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; background: rgba(28,17,40,0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--border-soft); border-radius: 14px; }
+.nav-logo { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; letter-spacing: 5px; background: linear-gradient(90deg, var(--gold), var(--gold-soft)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-decoration: none; }
+.nav-links { display: flex; align-items: center; gap: 26px; }
+.nav-links a { font-size: 12px; color: var(--muted); text-decoration: none; letter-spacing: .3px; font-weight: 600; transition: color .2s; }
+.nav-links a:hover { color: var(--ink); }
+.nav-tag { font-size: 10px; letter-spacing: 2px; color: var(--sage); font-weight: 700; padding: 5px 10px; border: 1px solid rgba(79,191,139,0.3); background: rgba(79,191,139,0.08); border-radius: 20px; }
+.sidebar-toggle { display: none; background: none; border: 1px solid var(--border-soft); color: var(--ink); width: 34px; height: 34px; border-radius: 9px; font-size: 15px; cursor: pointer; }
+ 
+/* LAYOUT */
+.app { display: grid; grid-template-columns: 272px 1fr; gap: 18px; max-width: 1180px; margin: 0 auto; padding: 92px 16px 16px; height: 100vh; }
+ 
+/* SIDEBAR */
+.sidebar { background: rgba(42,31,59,0.55); border: 1px solid var(--border-soft); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px; height: calc(100vh - 108px); overflow: hidden; }
+.new-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 12px; border: 1px dashed var(--border); background: rgba(201,162,39,0.06); color: var(--gold-soft); font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s, border-color .2s; }
+.new-btn:hover { background: rgba(201,162,39,0.14); border-color: var(--gold); }
+.sidebar-label { font-size: 10px; letter-spacing: 2px; color: var(--muted-2); font-weight: 700; padding: 0 4px; }
+.history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.history-empty { font-size: 11.5px; color: var(--muted-2); line-height: 1.9; padding: 14px 8px; text-align: center; }
+.history-item { text-align: right; padding: 11px 12px; border-radius: 11px; background: transparent; border: 1px solid transparent; cursor: pointer; transition: background .15s, border-color .15s; }
+.history-item:hover { background: var(--surface-2); }
+.history-item.active { background: var(--surface-2); border-color: var(--border); }
+.history-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.history-item-type { font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 20px; letter-spacing: .5px; }
+.history-item-type.criminal { background: rgba(0,180,220,0.12); color: #6FD8F5; }
+.history-item-type.civil { background: rgba(201,162,39,0.14); color: var(--gold-soft); }
+.history-item-date { font-size: 9.5px; color: var(--muted-2); }
+.history-item-snippet { font-size: 12px; color: var(--muted); line-height: 1.6; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.history-item-del { position: absolute; }
+ 
+/* CHAT COLUMN */
+.chat-col { display: flex; flex-direction: column; height: calc(100vh - 108px); background: rgba(42,31,59,0.35); border: 1px solid var(--border-soft); border-radius: 18px; overflow: hidden; }
+.chat-scroll { flex: 1; overflow-y: auto; padding: 26px 22px 10px; display: flex; flex-direction: column; gap: 16px; }
+ 
+/* MESSAGE BASE */
+.msg { display: flex; gap: 10px; max-width: 88%; opacity: 0; animation: msgIn .45s ease forwards; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.msg-ai { margin-inline-end: auto; }
+.msg-user { margin-inline-start: auto; flex-direction: row-reverse; }
+ 
+.avatar { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.avatar-ai { background: radial-gradient(circle at 35% 30%, var(--gold-soft), var(--gold) 70%); box-shadow: 0 0 0 3px rgba(201,162,39,0.12); animation: stampIn .5s cubic-bezier(.2,1.4,.4,1); }
+@keyframes stampIn { from { transform: scale(1.6) rotate(-18deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.avatar-ai svg { width: 18px; height: 18px; }
+.avatar-user { background: var(--surface-3); color: var(--ink); font-size: 13px; font-weight: 800; }
+ 
+.bubble { padding: 14px 16px; border-radius: 16px; font-size: 13.5px; line-height: 1.95; }
+.msg-ai .bubble { background: var(--surface); border: 1px solid var(--border-soft); border-top-right-radius: 4px; color: rgba(245,239,230,0.92); }
+.msg-user .bubble { background: linear-gradient(135deg, rgba(201,162,39,0.16), rgba(201,162,39,0.08)); border: 1px solid var(--border); border-top-left-radius: 4px; }
+ 
+/* INTAKE CARD (inside first AI bubble) */
+.intake { display: flex; flex-direction: column; gap: 14px; min-width: 280px; }
+.intake-row label { display: block; font-size: 11px; font-weight: 700; color: var(--gold-soft); margin-bottom: 8px; letter-spacing: .3px; }
+.pill-toggle { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { padding: 9px 16px; border-radius: 30px; border: 1px solid var(--border-soft); background: rgba(255,255,255,0.02); color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all .18s; }
+.pill.active { color: var(--bg-1); background: var(--gold); border-color: var(--gold); }
+.pill.active[data-stage="urgent"] { background: var(--seal); border-color: var(--seal); color: #fff; }
+.extra-toggle { font-size: 11.5px; color: var(--muted-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; width: fit-content; }
+.extra-fields { display: none; gap: 10px; }
+.extra-fields.show { display: grid; grid-template-columns: 1fr 1fr; }
+.extra-fields input { padding: 10px 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-soft); border-radius: 10px; color: var(--ink); font-family: 'Cairo', sans-serif; font-size: 12.5px; outline: none; }
+.extra-fields input:focus { border-color: var(--border); }
+ 
+/* THINKING */
+.thinking .bubble { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.dot-flow { display: flex; gap: 4px; }
+.dot-flow span { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: dotPulse 1.1s infinite ease-in-out; }
+.dot-flow span:nth-child(2) { animation-delay: .15s; }
+.dot-flow span:nth-child(3) { animation-delay: .3s; }
+@keyframes dotPulse { 0%,80%,100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.1); } }
+.stage-text { font-size: 12.5px; transition: opacity .25s; }
+ 
+/* RESULT BLOCKS */
+.result-title { font-size: 12px; font-weight: 800; color: var(--gold-soft); letter-spacing: .5px; margin-bottom: 10px; display: flex; align-items: center; gap: 7px; }
+.result-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.result-list li { font-size: 13px; line-height: 1.8; color: rgba(245,239,230,0.85); padding-inline-start: 16px; position: relative; }
+.result-list li::before { content: '›'; position: absolute; inset-inline-start: 0; color: var(--sage); font-weight: 900; }
+ 
+.defense-card { padding: 13px 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-soft); border-radius: 12px; margin-bottom: 9px; }
+.defense-card:last-child { margin-bottom: 0; }
+.defense-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.defense-name { font-size: 13.5px; font-weight: 700; }
+.priority-badge { font-size: 9.5px; font-weight: 800; padding: 3px 10px; border-radius: 20px; letter-spacing: .3px; flex-shrink: 0; }
+.priority-badge.قوي { background: rgba(192,70,60,0.16); color: var(--seal-soft); border: 1px solid rgba(192,70,60,0.3); }
+.priority-badge.متوسط { background: rgba(232,163,61,0.14); color: var(--amber); border: 1px solid rgba(232,163,61,0.3); }
+.priority-badge.ضعيف { background: rgba(179,166,201,0.1); color: var(--muted); border: 1px solid var(--border-soft); }
+.defense-why { font-size: 12px; color: var(--muted); line-height: 1.75; margin-bottom: 10px; }
+.defense-link { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--gold); text-decoration: none; }
+.defense-link:hover { text-decoration: underline; }
+ 
+.disclaimer-line { font-size: 11px; color: var(--muted-2); line-height: 1.8; padding-top: 8px; border-top: 1px dashed var(--border-soft); margin-top: 4px; }
+ 
+.msg-actions { display: flex; gap: 8px; margin-top: 4px; }
+.action-btn { display: flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 9px; border: 1px solid var(--border-soft); background: rgba(255,255,255,0.02); color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all .18s; }
+.action-btn:hover { color: var(--ink); border-color: var(--border); background: var(--surface-2); }
+.action-btn svg { width: 13px; height: 13px; }
+ 
+.error-bubble .bubble { border-color: rgba(192,70,60,0.35); background: rgba(192,70,60,0.08); color: var(--seal-soft); }
+.retry-btn { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--seal-soft); text-decoration: underline; cursor: pointer; background: none; border: none; padding: 0; font-family: 'Cairo', sans-serif; }
+ 
+/* COMPOSER */
+.composer-wrap { padding: 14px 18px 18px; border-top: 1px solid var(--border-soft); }
+.composer { display: flex; align-items: flex-end; gap: 8px; background: var(--surface); border: 1px solid var(--border-soft); border-radius: 16px; padding: 10px 10px 10px 14px; transition: border-color .2s; }
+.composer:focus-within { border-color: var(--border); }
+.composer textarea { flex: 1; resize: none; background: none; border: none; outline: none; color: var(--ink); font-family: 'Cairo', sans-serif; font-size: 13.5px; line-height: 1.8; max-height: 140px; min-height: 26px; padding: 6px 2px; }
+.composer textarea::placeholder { color: var(--muted-2); }
+.mic-btn, .send-btn { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s; }
+.mic-btn { background: rgba(255,255,255,0.04); color: var(--muted); }
+.mic-btn:hover { background: var(--surface-3); color: var(--ink); }
+.mic-btn.recording { background: var(--seal); color: #fff; animation: micPulse 1.2s infinite; }
+@keyframes micPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(192,70,60,0.45); } 50% { box-shadow: 0 0 0 8px rgba(192,70,60,0); } }
+.send-btn { background: linear-gradient(135deg, var(--gold), #a8850f); color: var(--bg-1); }
+.send-btn:disabled { opacity: .35; cursor: not-allowed; }
+.send-btn svg, .mic-btn svg { width: 16px; height: 16px; }
+.composer-meta { display: flex; justify-content: space-between; align-items: center; padding: 7px 6px 0; font-size: 11px; }
+.word-counter { color: var(--muted-2); transition: color .2s; }
+.word-counter.low { color: var(--seal-soft); }
+.word-counter.mid { color: var(--amber); }
+.word-counter.good { color: var(--sage); }
+.composer-hint { color: var(--muted-2); }
+ 
+/* MOBILE */
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; padding: 84px 10px 10px; }
+  .sidebar { position: fixed; inset-inline-start: -100%; top: 78px; width: 82%; max-width: 320px; height: calc(100vh - 96px); z-index: 900; transition: inset-inline-start .3s ease; box-shadow: 20px 0 40px rgba(0,0,0,0.4); }
+  .sidebar.open { inset-inline-start: 8px; }
+  .sidebar-toggle { display: flex; align-items: center; justify-content: center; }
+  .msg { max-width: 96%; }
+  .extra-fields.show { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+ 
+<nav>
+  <a class="nav-logo" href="index.html">LEGISTA</a>
+  <div class="nav-links">
+    <a href="dafou.html">الدفوع</a>
+    <a href="dawawi.html">الصيغ</a>
+    <a href="rol.html">رول الجلسات</a>
+    <span class="nav-tag">تحليل AI</span>
+  </div>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="فتح السجل">☰</button>
+</nav>
+ 
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <button class="new-btn" id="newChatBtn">
+      <span>＋</span><span>تحليل جديد</span>
+    </button>
+    <div class="sidebar-label">سجل التحليلات</div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty" id="historyEmpty">لسه معملتش أي تحليل.<br>أول تحليل هيظهر هنا.</div>
+    </div>
+  </aside>
+ 
+  <main class="chat-col">
+    <div class="chat-scroll" id="chatScroll">
+      <!-- intake message injected by JS -->
+    </div>
+ 
+    <div class="composer-wrap">
+      <div class="composer">
+        <button class="mic-btn" id="micBtn" title="سجّل وقائع القضية بصوتك">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <textarea id="factsInput" rows="1" placeholder="اكتب وقائع القضية هنا... أو دوس على المايك واحكيها بصوتك"></textarea>
+        <button class="send-btn" id="sendBtn" disabled title="ابعت للتحليل">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="composer-meta">
+        <span class="word-counter" id="wordCounter">0 كلمة</span>
+        <span class="composer-hint">Ctrl + Enter للإرسال السريع</span>
+      </div>
+    </div>
+  </main>
+</div>
+ 
+<script>
+/* ==========================================================
+   ⚠️ ضعي مفتاح Groq بتاعك هنا فقط (بين علامتي التنصيص) ⚠️
+   حل سريع للتجربة المحلية فقط — المفتاح هيبقى ظاهر لأي حد
+   يعمل View Source للصفحة. للاستخدام الفعلي والآمن انشري
+   المشروع على Vercel وحطي المفتاح في Environment Variables.
+   ========================================================== */
+const GROQ_KEY = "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";
+
+/* ---------- مكتبة الدفوع (نفس الـ keys الموجودة في dafou-detail.html) ---------- */
+const DEFENSE_LIBRARY = [
+  { key: 'butlan',     type: 'criminal', title: 'الدفع بالبطلان والجنحة المباشرة' },
+  { key: 'cheque',     type: 'criminal', title: 'الدفوع في الشيك' },
+  { key: 'jnayat',     type: 'criminal', title: 'الدفوع في الجنايات' },
+  { key: 'jonah',      type: 'criminal', title: 'الدفوع في الجنح' },
+  { key: 'tashriaat',  type: 'criminal', title: 'الدفوع في التشريعات الجنائية الخاصة (قبض / تلبس / تفتيش)' },
+  { key: 'taaan',      type: 'criminal', title: 'الدفوع في طرق الطعن في الأحكام' },
+  { key: 'ettiraf',    type: 'criminal', title: 'الدفوع في الاعتراف' },
+  { key: 'mabani',     type: 'criminal', title: 'الدفوع في جرائم المباني' },
+  { key: 'katl',       type: 'criminal', title: 'دفوع القتل العمد' },
+  { key: 'darb',       type: 'criminal', title: 'دفوع الضرب المفضي إلى الموت' },
+  { key: 'aaha',       type: 'criminal', title: 'دفوع الضرب المفضي إلى عاهة مستديمة' },
+  { key: 'masalha',    type: 'criminal', title: 'دفوع الجرائم المضرة بالمصلحة العامة' },
+  { key: 'ikhtilas',   type: 'criminal', title: 'دفوع الاختلاس' },
+  { key: 'erd',        type: 'criminal', title: 'دفوع الاعتداء على العرض' },
+  { key: 'hatk',       type: 'criminal', title: 'دفوع هتك العرض' },
+  { key: 'khatf',      type: 'criminal', title: 'دفوع خطف الإناث' },
+  { key: 'ijhad',      type: 'criminal', title: 'دفوع جرائم الإجهاض' },
+  { key: 'amwal',      type: 'criminal', title: 'دفوع جنايات الاعتداء على الأموال' },
+  { key: 'sanadat',    type: 'criminal', title: 'دفوع اغتصاب السندات والتوقيعات' },
+  { key: 'nasb',       type: 'criminal', title: 'الدفوع في النصب' },
+  { key: 'ikhtisas',   type: 'civil',    title: 'الدفوع المتعلقة بعدم الاختصاص' },
+  { key: 'qabool',     type: 'civil',    title: 'الدفوع المتعلقة بعدم القبول' },
+  { key: 'motanawia',  type: 'civil',    title: 'الدفوع المدنية المتنوعة' },
+];
+const CASE_TYPE_LABELS = { criminal: 'جنائي', civil: 'مدني' };
+const CASE_STAGE_LABELS = { investigation: 'تحقيق', trial: 'محاكمة', appeal: 'استئناف' };
+
+function buildLibraryPrompt(caseType) {
+  return DEFENSE_LIBRARY.filter(d => d.type === caseType).map(d => `- key: "${d.key}" | ${d.title}`).join('\n');
+}
+function buildSystemPrompt(caseType) {
+  const library = buildLibraryPrompt(caseType);
+  return `أنت مساعد قانوني مصري متخصص، تابع لمنصة LEGISTA. مهمتك تحليل وقائع قضية وصفها محامٍ، وإخراج تحليل قانوني استرشادي أولي.
+
+قواعد صارمة:
+1. لازم ترجع الرد بصيغة JSON فقط بدون أي نص إضافي قبله أو بعده، وبدون علامات \`\`\`.
+2. حقل "defenses" لازم يحتوي فقط على دفوع من القائمة دي (استخدم قيمة "key" بالظبط زي ما هي، من غير تعديل):
+${library}
+3. اختر أقرب 3 إلى 6 دفوع فعلاً مناسبة لوقائع القضية، مش كل القائمة.
+4. لكل دفع حدد "priority" واحدة من: "قوي" أو "متوسط" أو "ضعيف" حسب مدى قوته بالنسبة لوقائع القضية تحديدًا.
+5. الشكل المطلوب بالظبط:
+{
+  "summary": "نص تحليل الموقف القانوني العام (فقرة أو فقرتين)",
+  "points": ["نقطة قوة أو ضعف 1", "نقطة قوة أو ضعف 2", "..."],
+  "defenses": [
+    { "key": "butlan", "title": "اسم الدفع بالتحديد", "reason": "سبب اقتراح هذا الدفع بناءً على وقائع القضية تحديدًا", "priority": "قوي" }
+  ],
+  "scenarios": ["سيناريو محتمل 1 لمسار القضية", "سيناريو محتمل 2", "..."]
+}
+6. اكتب كل المحتوى بالعربية الفصحى المبسطة المناسبة لمحامٍ محترف.
+7. لا تفتِ بشكل قاطع؛ التحليل استرشادي أولي فقط ولا يغني عن تقدير المحامي المهني.`;
+}
+function buildUserPrompt({ type, stage, caseNumber, parties, facts }) {
+  let out = `نوع القضية: ${CASE_TYPE_LABELS[type] || type}\n`;
+  out += `مرحلة القضية: ${CASE_STAGE_LABELS[stage] || stage}\n`;
+  if (caseNumber) out += `رقم القضية: ${caseNumber}\n`;
+  if (parties) out += `الأطراف: ${parties}\n`;
+  out += `\nوقائع القضية كما وصفها المحامي:\n${facts}`;
+  return out;
+}
+function extractJSON(text) {
+  const cleaned = text.replace(/```json|```/g, '').trim();
+  try { return JSON.parse(cleaned); }
+  catch (e) {
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw e;
+  }
+}
+function sanitizeDefenses(defenses, caseType) {
+  if (!Array.isArray(defenses)) return [];
+  const validKeys = new Set(DEFENSE_LIBRARY.filter(d => d.type === caseType).map(d => d.key));
+  const validPriorities = new Set(['قوي', 'متوسط', 'ضعيف']);
+  return defenses
+    .filter(d => d && typeof d === 'object' && validKeys.has(d.key))
+    .map(d => ({
+      key: d.key,
+      title: typeof d.title === 'string' ? d.title.slice(0, 200) : '',
+      reason: typeof d.reason === 'string' ? d.reason.slice(0, 800) : '',
+      priority: validPriorities.has(d.priority) ? d.priority : 'متوسط',
+    }));
+}
+async function callGroqDirect({ type, stage, caseNumber, parties, facts }) {
+  const caseType = type === 'civil' ? 'civil' : 'criminal';
+  const caseStage = ['investigation', 'trial', 'appeal'].includes(stage) ? stage : 'investigation';
+  const systemPrompt = buildSystemPrompt(caseType);
+  const userPrompt = buildUserPrompt({ type: caseType, stage: caseStage, caseNumber, parties, facts: facts.slice(0, 6000) });
+
+  const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${GROQ_KEY}`,
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      temperature: 0.4,
+      max_tokens: 2000,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+    }),
+  });
+  if (!groqRes.ok) {
+    const errText = await groqRes.text();
+    console.error('Groq API error:', groqRes.status, errText);
+    throw new Error('groq error');
+  }
+  const groqData = await groqRes.json();
+  const rawText = groqData?.choices?.[0]?.message?.content || '';
+  const parsed = extractJSON(rawText);
+  return {
+    summary: typeof parsed.summary === 'string' ? parsed.summary : '',
+    points: Array.isArray(parsed.points) ? parsed.points.filter(p => typeof p === 'string').slice(0, 10) : [],
+    defenses: sanitizeDefenses(parsed.defenses, caseType),
+    scenarios: Array.isArray(parsed.scenarios) ? parsed.scenarios.filter(s => typeof s === 'string').slice(0, 6) : [],
+  };
+}
+
+/* ---------- state ---------- */
+let currentType = 'criminal';
+let currentStage = 'investigation';
+let isRecording = false;
+let recognition = null;
+let history = JSON.parse(localStorage.getItem('legista_tahlil_history') || '[]');
+let activeHistoryId = null;
+ 
+const chatScroll = document.getElementById('chatScroll');
+const factsInput = document.getElementById('factsInput');
+const sendBtn = document.getElementById('sendBtn');
+const micBtn = document.getElementById('micBtn');
+const wordCounter = document.getElementById('wordCounter');
+const historyList = document.getElementById('historyList');
+const historyEmpty = document.getElementById('historyEmpty');
+const sidebar = document.getElementById('sidebar');
+ 
+const STAGE_LABELS = { investigation: 'مرحلة التحقيق', trial: 'مرحلة المحاكمة', appeal: 'مرحلة الاستئناف' };
+const TYPE_LABELS = { criminal: 'جنائي', civil: 'مدني' };
+const PRIORITY_ORDER = { 'قوي': 0, 'متوسط': 1, 'ضعيف': 2 };
+ 
+/* ---------- intake bubble ---------- */
+function renderIntake() {
+  const el = document.createElement('div');
+  el.className = 'msg msg-ai';
+  el.innerHTML = `
+    ${aiAvatarSVG()}
+    <div class="bubble">
+      <div class="intake">
+        <p style="font-size:13.5px;line-height:1.9;">أهلاً 👋 قولّي تفاصيل قضيتك في المربع تحت، وقبلها حدد:</p>
+        <div class="intake-row">
+          <label>نوع القضية</label>
+          <div class="pill-toggle" id="typeToggle">
+            <button type="button" class="pill active" data-val="criminal">جنائي</button>
+            <button type="button" class="pill" data-val="civil">مدني</button>
+          </div>
+        </div>
+        <div class="intake-row">
+          <label>مرحلة القضية</label>
+          <div class="pill-toggle" id="stageToggle">
+            <button type="button" class="pill active" data-val="investigation">تحقيق</button>
+            <button type="button" class="pill" data-val="trial">محاكمة</button>
+            <button type="button" class="pill" data-val="appeal">استئناف</button>
+          </div>
+        </div>
+        <div class="extra-toggle" id="extraToggle">+ تفاصيل إضافية (اختياري)</div>
+        <div class="extra-fields" id="extraFields">
+          <input type="text" id="caseNumberInput" placeholder="رقم القضية">
+          <input type="text" id="partiesInput" placeholder="أسماء الأطراف">
+        </div>
+      </div>
+    </div>`;
+  chatScroll.appendChild(el);
+ 
+  el.querySelector('#typeToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    el.querySelectorAll('#typeToggle .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); currentType = btn.dataset.val;
+  });
+  el.querySelector('#stageToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    el.querySelectorAll('#stageToggle .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); currentStage = btn.dataset.val;
+  });
+  el.querySelector('#extraToggle').addEventListener('click', () => {
+    el.querySelector('#extraFields').classList.toggle('show');
+  });
+}
+ 
+function aiAvatarSVG() {
+  return `<div class="avatar avatar-ai"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1128" stroke-width="2.2"><path d="M12 2l1.5 4.5L18 8l-4.5 1.5L12 14l-1.5-4.5L6 8l4.5-1.5L12 2z"/><circle cx="12" cy="12" r="9" opacity="0"/></svg></div>`;
+}
+ 
+/* ---------- word counter ---------- */
+function countWords(text) { return text.trim() ? text.trim().split(/\s+/).length : 0; }
+function updateCounter() {
+  const n = countWords(factsInput.value);
+  wordCounter.textContent = n + ' كلمة';
+  wordCounter.classList.remove('low','mid','good');
+  if (n === 0) { wordCounter.classList.remove('low','mid','good'); }
+  else if (n < 20) { wordCounter.classList.add('low'); wordCounter.textContent += ' — أضف تفاصيل أكتر لتحليل أدق'; }
+  else if (n < 50) { wordCounter.classList.add('mid'); wordCounter.textContent += ' — لسه في مجال للتفصيل'; }
+  else { wordCounter.classList.add('good'); wordCounter.textContent += ' — تفاصيل كويسة للتحليل'; }
+  sendBtn.disabled = n === 0;
+}
+factsInput.addEventListener('input', () => {
+  factsInput.style.height = 'auto';
+  factsInput.style.height = Math.min(factsInput.scrollHeight, 140) + 'px';
+  updateCounter();
+});
+factsInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); sendMessage(); }
+});
+sendBtn.addEventListener('click', sendMessage);
+ 
+/* ---------- voice input ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  recognition = new SR();
+  recognition.lang = 'ar-EG';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  let baseText = '';
+  recognition.onstart = () => { baseText = factsInput.value ? factsInput.value + ' ' : ''; };
+  recognition.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) baseText += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    factsInput.value = baseText + interim;
+    factsInput.dispatchEvent(new Event('input'));
+  };
+  recognition.onend = () => { isRecording = false; micBtn.classList.remove('recording'); };
+  micBtn.addEventListener('click', () => {
+    if (isRecording) { recognition.stop(); isRecording = false; micBtn.classList.remove('recording'); }
+    else { recognition.start(); isRecording = true; micBtn.classList.add('recording'); }
+  });
+} else {
+  micBtn.addEventListener('click', () => {
+    micBtn.title = 'المتصفح ده مش بيدعم التسجيل الصوتي، جرّب Chrome';
+  });
+}
+ 
+/* ---------- send flow ---------- */
+async function sendMessage() {
+  const facts = factsInput.value.trim();
+  if (!facts) return;
+  const caseNumber = document.getElementById('caseNumberInput')?.value.trim() || '';
+  const parties = document.getElementById('partiesInput')?.value.trim() || '';
+ 
+  appendUserBubble(facts);
+  factsInput.value = ''; factsInput.style.height = 'auto'; updateCounter();
+  sendBtn.disabled = true;
+ 
+  const thinkingEl = appendThinkingBubble();
+ 
+  try {
+    const data = await callGroqDirect({ type: currentType, stage: currentStage, caseNumber, parties, facts });
+    thinkingEl.remove();
+    await appendResultSequence(data, { facts, caseNumber, parties });
+    saveToHistory({ type: currentType, stage: currentStage, facts, caseNumber, parties, result: data, ts: Date.now() });
+  } catch (err) {
+    thinkingEl.remove();
+    appendErrorBubble(() => sendMessageRetry(facts, caseNumber, parties));
+  } finally {
+    sendBtn.disabled = factsInput.value.trim() === '';
+  }
+}
+ 
+function sendMessageRetry(facts, caseNumber, parties) {
+  factsInput.value = facts;
+  if (document.getElementById('caseNumberInput')) document.getElementById('caseNumberInput').value = caseNumber;
+  if (document.getElementById('partiesInput')) document.getElementById('partiesInput').value = parties;
+  sendMessage();
+}
+ 
+function appendUserBubble(text) {
+  const el = document.createElement('div');
+  el.className = 'msg msg-user';
+  el.innerHTML = `<div class="avatar avatar-user">أنت</div><div class="bubble">${escapeHTML(text)}</div>`;
+  chatScroll.appendChild(el);
+  scrollDown();
+}
+ 
+const STAGE_MESSAGES = ['بقرأ وقائع القضية...', 'بحلل الأطراف والاتهام...', 'بطابق مع مكتبة الدفوع...', 'بترتب الدفوع حسب الأولوية...'];
+function appendThinkingBubble() {
+  const el = document.createElement('div');
+  el.className = 'msg msg-ai thinking';
+  el.innerHTML = `${aiAvatarSVG()}<div class="bubble"><div class="dot-flow"><span></span><span></span><span></span></div><span class="stage-text">${STAGE_MESSAGES[0]}</span></div>`;
+  chatScroll.appendChild(el);
+  scrollDown();
+  const stageTextEl = el.querySelector('.stage-text');
+  let i = 0;
+  el._interval = setInterval(() => {
+    i = (i + 1) % STAGE_MESSAGES.length;
+    stageTextEl.style.opacity = 0;
+    setTimeout(() => { stageTextEl.textContent = STAGE_MESSAGES[i]; stageTextEl.style.opacity = 1; }, 200);
+  }, 1600);
+  const originalRemove = el.remove.bind(el);
+  el.remove = () => { clearInterval(el._interval); originalRemove(); };
+  return el;
+}
+ 
+function appendErrorBubble(retryFn) {
+  const el = document.createElement('div');
+  el.className = 'msg msg-ai error-bubble';
+  el.innerHTML = `${aiAvatarSVG()}<div class="bubble">حصل خطأ أثناء التحليل ولسه القضية متحفظتش. جرّب تاني.<br><button class="retry-btn">إعادة المحاولة ↻</button></div>`;
+  el.querySelector('.retry-btn').addEventListener('click', () => { el.remove(); retryFn(); });
+  chatScroll.appendChild(el);
+  scrollDown();
+}
+ 
+async function appendResultSequence(data, meta) {
+  const blocks = [];
+ 
+  if (data.summary) blocks.push({
+    title: '📋 تحليل الموقف القانوني',
+    html: `<div>${escapeHTML(data.summary)}</div>`
+  });
+ 
+  if (data.points && data.points.length) blocks.push({
+    title: '⚠️ نقاط القوة والضعف',
+    html: `<ul class="result-list">${data.points.map(p => `<li>${escapeHTML(p)}</li>`).join('')}</ul>`
+  });
+ 
+  if (data.defenses && data.defenses.length) {
+    const sorted = [...data.defenses].sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1));
+    blocks.push({
+      title: '🛡️ الدفوع المقترحة من مكتبتك',
+      html: sorted.map(d => `
+        <div class="defense-card">
+          <div class="defense-top">
+            <span class="defense-name">${escapeHTML(d.title || '')}</span>
+            <span class="priority-badge ${d.priority || 'متوسط'}">${d.priority || 'متوسط'}</span>
+          </div>
+          <div class="defense-why">${escapeHTML(d.reason || '')}</div>
+          <a class="defense-link" href="dafou-detail.html?section=${encodeURIComponent(d.key || '')}" target="_blank">افتح الدفوع ←</a>
+        </div>`).join('')
+    });
+  }
+ 
+  if (data.scenarios && data.scenarios.length) blocks.push({
+    title: '🔮 سيناريوهات محتملة',
+    html: `<ul class="result-list">${data.scenarios.map(s => `<li>${escapeHTML(s)}</li>`).join('')}</ul>`
+  });
+ 
+  for (let i = 0; i < blocks.length; i++) {
+    await appendOneResultBlock(blocks[i], i === blocks.length - 1, data, meta);
+    await sleep(280);
+  }
+}
+ 
+function appendOneResultBlock(block, isLast, fullData, meta) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.className = 'msg msg-ai';
+    let extra = '';
+    if (isLast) {
+      extra = `
+        <div class="disclaimer-line">تحليل استرشادي أولي بالذكاء الاصطناعي بناءً على وصفك للوقائع، ولا يُعد استشارة قانونية نهائية ولا بديلاً عن التقدير المهني للمحامي.</div>
+        <div class="msg-actions">
+          <button class="action-btn copy-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            نسخ التحليل
+          </button>
+          <button class="action-btn pdf-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            تحميل PDF
+          </button>
+        </div>`;
+    }
+    el.innerHTML = `${aiAvatarSVG()}<div class="bubble"><div class="result-title">${block.title}</div>${block.html}${extra}</div>`;
+    chatScroll.appendChild(el);
+    scrollDown();
+    if (isLast) {
+      el.querySelector('.copy-btn').addEventListener('click', () => copyAnalysis(fullData, meta));
+      el.querySelector('.pdf-btn').addEventListener('click', () => downloadPDF(fullData, meta));
+    }
+    setTimeout(resolve, 60);
+  });
+}
+ 
+/* ---------- copy / pdf ---------- */
+function analysisToText(data, meta) {
+  let out = `تحليل قضية — ${TYPE_LABELS[meta.type] || ''} — ${STAGE_LABELS[meta.stage] || ''}\n`;
+  if (meta.caseNumber) out += `رقم القضية: ${meta.caseNumber}\n`;
+  if (meta.parties) out += `الأطراف: ${meta.parties}\n`;
+  out += `\nالوقائع:\n${meta.facts}\n`;
+  if (data.summary) out += `\nتحليل الموقف القانوني:\n${data.summary}\n`;
+  if (data.points?.length) out += `\nنقاط القوة والضعف:\n${data.points.map(p => '- ' + p).join('\n')}\n`;
+  if (data.defenses?.length) out += `\nالدفوع المقترحة:\n${data.defenses.map(d => `- [${d.priority || ''}] ${d.title}: ${d.reason}`).join('\n')}\n`;
+  if (data.scenarios?.length) out += `\nسيناريوهات محتملة:\n${data.scenarios.map(s => '- ' + s).join('\n')}\n`;
+  out += `\n(تحليل استرشادي بالذكاء الاصطناعي، ليس استشارة قانونية نهائية)`;
+  return out;
+}
+function copyAnalysis(data, meta) {
+  navigator.clipboard.writeText(analysisToText(data, meta)).then(() => toast('اتنسخ التحليل ✓'));
+}
+function downloadPDF(data, meta) {
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const text = analysisToText(data, meta);
+    const lines = doc.splitTextToSize(text, 180);
+    doc.setFontSize(11);
+    doc.text(lines, 15, 15);
+    doc.save('تحليل-القضية.pdf');
+  } catch (e) {
+    toast('تعذّر إنشاء PDF، هنسخلك النص بدل منه');
+    copyAnalysis(data, meta);
+  }
+}
+function toast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2A1F3B;color:#F5EFE6;padding:10px 18px;border-radius:10px;font-size:12.5px;border:1px solid rgba(201,162,39,0.3);z-index:2000;';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+ 
+/* ---------- history ---------- */
+function saveToHistory(entry) {
+  entry.id = 'h_' + Date.now();
+  history.unshift(entry);
+  history = history.slice(0, 30);
+  localStorage.setItem('legista_tahlil_history', JSON.stringify(history));
+  activeHistoryId = entry.id;
+  renderHistoryList();
+}
+function renderHistoryList() {
+  historyList.innerHTML = '';
+  if (!history.length) { historyList.appendChild(historyEmpty); return; }
+  history.forEach(h => {
+    const item = document.createElement('div');
+    item.className = 'history-item' + (h.id === activeHistoryId ? ' active' : '');
+    item.innerHTML = `
+      <div class="history-item-top">
+        <span class="history-item-type ${h.type}">${TYPE_LABELS[h.type] || ''}</span>
+        <span class="history-item-date">${formatDate(h.ts)}</span>
+      </div>
+      <div class="history-item-snippet">${escapeHTML(h.facts.slice(0, 70))}</div>`;
+    item.addEventListener('click', () => loadHistoryEntry(h));
+    historyList.appendChild(item);
+  });
+}
+function loadHistoryEntry(h) {
+  activeHistoryId = h.id;
+  renderHistoryList();
+  chatScroll.innerHTML = '';
+  currentType = h.type; currentStage = h.stage;
+  renderIntake();
+  appendUserBubble(h.facts);
+  appendResultSequence(h.result, h);
+  sidebar.classList.remove('open');
+}
+function formatDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+}
+ 
+/* ---------- utils ---------- */
+function escapeHTML(str) { const div = document.createElement('div'); div.textContent = str; return div.innerHTML; }
+function scrollDown() { chatScroll.scrollTop = chatScroll.scrollHeight; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+ 
+/* ---------- new chat / sidebar toggle ---------- */
+document.getElementById('newChatBtn').addEventListener('click', () => {
+  activeHistoryId = null;
+  chatScroll.innerHTML = '';
+  currentType = 'criminal'; currentStage = 'investigation';
+  renderIntake();
+  renderHistoryList();
+  sidebar.classList.remove('open');
+});
+document.getElementById('sidebarToggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+ 
+/* ---------- init ---------- */
+renderIntake();
+renderHistoryList();
+updateCounter();
+</script>
+</body>
+</html>
+ 

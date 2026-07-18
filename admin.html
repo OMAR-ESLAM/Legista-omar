@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEGISTA — لوحة التحكم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, getDocs, doc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+ 
+  const firebaseConfig = {
+    apiKey: "AIzaSyC6PRK7EECoPF3qDawVSRYmMg0uufTs6Xw",
+    authDomain: "legista-o.firebaseapp.com",
+    projectId: "legista-o",
+    storageBucket: "legista-o.firebasestorage.app",
+    messagingSenderId: "964258159036",
+    appId: "1:964258159036:web:a3a66d4f5ea38f9964f3b9",
+    measurementId: "G-W890XJ38EQ"
+  };
+ 
+  const app = initializeApp(firebaseConfig);
+  window._adminDb = getFirestore(app);
+ 
+  // Cloudinary config
+  const CLOUD_NAME = "dp2covt1w";
+  const UPLOAD_PRESET = "legista_unsigned";
+ 
+  window.db = db;
+  window.fbCollections = { collection, getDocs, doc, updateDoc, addDoc, deleteDoc, onSnapshot, query, orderBy };
+  window.CLOUD_NAME = CLOUD_NAME;
+  window.UPLOAD_PRESET = UPLOAD_PRESET;
+  window.firebaseReady = true;
+  window.dispatchEvent(new Event('firebaseReady'));
+</script>
+<style>
+:root {
+  --bg: #F5F0E8;
+  --bg2: #EDE8DC;
+  --bg3: #E8E2D4;
+  --gold: #B8941A;
+  --gold-dark: #8B6914;
+  --gold-light: #D4AF37;
+  --gold-soft: #F4E5A6;
+  --cyber: #1A6B8B;
+  --text: #1A1A1A;
+  --text2: #4A4A4A;
+  --gray: #8A8A8F;
+  --success: #1A7A4A;
+  --danger: #8B1A1A;
+  --warning: #8B6914;
+  --surface: #FFFFFF;
+  --border: rgba(184,148,26,0.2);
+  --shadow: 0 2px 16px rgba(0,0,0,0.08);
+}
+ 
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; height: 100%; }
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  direction: rtl;
+}
+ 
+/* ══ ACCESS SCREEN ══ */
+#accessScreen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 24px;
+}
+ 
+.access-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 8px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+ 
+.access-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 40px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+ 
+.access-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text2);
+  margin-bottom: 20px;
+  letter-spacing: 1px;
+}
+ 
+.access-input {
+  width: 100%;
+  padding: 13px 18px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+  text-align: center;
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+  direction: ltr;
+}
+ 
+.access-input:focus { border-color: var(--gold); }
+ 
+.access-btn {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: opacity .2s;
+}
+ 
+.access-btn:hover { opacity: 0.9; }
+.access-error { font-size: 12px; color: var(--danger); margin-top: 8px; display: none; }
+ 
+/* ══ LAYOUT ══ */
+#adminApp { display: none; min-height: 100vh; }
+ 
+/* ══ SIDEBAR ══ */
+.sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 240px;
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+  box-shadow: -2px 0 16px rgba(0,0,0,0.06);
+}
+ 
+.sidebar-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+ 
+.sidebar-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--gray);
+  font-weight: 700;
+  margin-top: 12px;
+  margin-bottom: 4px;
+  padding-right: 8px;
+}
+ 
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: right;
+}
+ 
+.nav-item:hover { background: var(--bg2); color: var(--text); }
+.nav-item.active { background: rgba(184,148,26,0.12); color: var(--gold-dark); }
+.nav-item .icon { font-size: 16px; width: 24px; text-align: center; }
+.nav-badge { margin-right: auto; background: var(--danger); color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: 700; }
+ 
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--gray);
+  text-align: center;
+}
+ 
+/* ══ MAIN CONTENT ══ */
+.main-content {
+  margin-right: 240px;
+  padding: 32px;
+  min-height: 100vh;
+}
+ 
+.page-header {
+  margin-bottom: 28px;
+}
+ 
+.page-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+ 
+.page-sub {
+  font-size: 12px;
+  color: var(--gray);
+  margin-top: 4px;
+}
+ 
+/* ══ SECTIONS ══ */
+.section { display: none; }
+.section.active { display: block; }
+ 
+/* ══ STATS CARDS ══ */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+ 
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+}
+ 
+.stat-card-label {
+  font-size: 11px;
+  color: var(--gray);
+  letter-spacing: 2px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+ 
+.stat-card-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1;
+}
+ 
+.stat-card-value.gold { color: var(--gold-dark); }
+.stat-card-value.green { color: var(--success); }
+ 
+.stat-card-change {
+  font-size: 11px;
+  color: var(--success);
+  margin-top: 6px;
+  font-weight: 600;
+}
+ 
+/* ══ CHARTS ══ */
+.charts-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+ 
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+ 
+.chart-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 16px;
+  letter-spacing: 1px;
+}
+ 
+/* ══ TABLE ══ */
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+ 
+.table-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+ 
+.table-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+ 
+.search-input {
+  padding: 8px 14px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 12px;
+  color: var(--text);
+  outline: none;
+  width: 200px;
+}
+ 
+.search-input:focus { border-color: var(--gold); }
+ 
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+ 
+th {
+  padding: 12px 20px;
+  text-align: right;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--gray);
+  font-weight: 700;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+ 
+td {
+  padding: 14px 20px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+  vertical-align: middle;
+}
+ 
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg); }
+ 
+/* ══ BADGES ══ */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+ 
+.badge-paid { background: rgba(26,122,74,0.1); color: var(--success); }
+.badge-free { background: rgba(138,138,143,0.1); color: var(--gray); }
+.badge-pending { background: rgba(139,105,20,0.1); color: var(--warning); }
+.badge-rejected { background: rgba(139,26,26,0.1); color: var(--danger); }
+ 
+/* ══ ACTION BUTTONS ══ */
+.btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: none;
+  font-family: 'Cairo', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .15s;
+  letter-spacing: 0.5px;
+}
+ 
+.btn:hover { opacity: 0.8; }
+.btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: #fff; }
+.btn-success { background: rgba(26,122,74,0.1); color: var(--success); border: 1px solid rgba(26,122,74,0.2); }
+.btn-danger { background: rgba(139,26,26,0.1); color: var(--danger); border: 1px solid rgba(139,26,26,0.2); }
+.btn-gray { background: var(--bg2); color: var(--text2); border: 1px solid var(--border); }
+ 
+/* ══ MODAL ══ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+ 
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+ 
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  transform: translateY(16px);
+  transition: transform .25s;
+}
+ 
+.modal-overlay.open .modal-box { transform: translateY(0); }
+ 
+.modal-head {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+ 
+.modal-head-title { font-size: 14px; font-weight: 700; }
+ 
+.modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gray);
+}
+ 
+.modal-close:hover { color: var(--text); }
+ 
+.modal-body { padding: 24px; }
+ 
+.modal-img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+  max-height: 300px;
+  object-fit: contain;
+  background: var(--bg2);
+}
+ 
+.info-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  align-items: flex-start;
+}
+ 
+.info-label {
+  font-size: 11px;
+  color: var(--gray);
+  font-weight: 700;
+  letter-spacing: 1px;
+  min-width: 100px;
+  margin-top: 2px;
+}
+ 
+.info-value { font-size: 13px; color: var(--text); font-weight: 600; }
+ 
+.whatsapp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #25D366;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 13px;
+  transition: opacity .15s;
+}
+ 
+.whatsapp-link:hover { opacity: 0.8; }
+ 
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+ 
+/* ══ FORM ══ */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 11px; color: var(--gray); font-weight: 700; letter-spacing: 1px; margin-bottom: 6px; display: block; }
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  direction: rtl;
+}
+ 
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--gold); }
+.form-textarea { resize: vertical; min-height: 100px; }
+ 
+/* ══ EMPTY STATE ══ */
+.empty-state {
+  text-align: center;
+  padding: 60px 24px;
+  color: var(--gray);
+}
+ 
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-text { font-size: 13px; }
+ 
+/* ══ UPLOAD AREA ══ */
+.upload-area {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s;
+  background: var(--bg2);
+}
+ 
+.upload-area:hover { border-color: var(--gold); }
+.upload-area input { display: none; }
+ 
+/* ══ LOADING ══ */
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--gray);
+  font-size: 13px;
+}
+ 
+/* ══ RESPONSIVE ══ */
+@media (max-width: 768px) {
+  .sidebar { width: 100%; height: auto; position: fixed; bottom: 0; top: auto; flex-direction: row; overflow-x: auto; padding: 12px 16px; border-left: none; border-top: 1px solid var(--border); gap: 4px; }
+  .sidebar-logo, .sidebar-label, .sidebar-footer { display: none; }
+  .main-content { margin-right: 0; padding: 16px; padding-bottom: 80px; }
+  .nav-item { flex-direction: column; gap: 2px; padding: 8px 12px; font-size: 10px; min-width: 60px; }
+  .nav-item .icon { font-size: 20px; }
+  .charts-row { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+ 
+<!-- ══ ACCESS SCREEN ══ -->
+<div id="accessScreen">
+  <div class="access-logo">LEGISTA</div>
+  <div class="access-box">
+    <div class="access-title">لوحة التحكم — دخول المدير</div>
+    <input type="password" class="access-input" id="accessInput" placeholder="كلمة المرور" />
+    <button class="access-btn" onclick="checkAccess()">دخول</button>
+    <div class="access-error" id="accessError">كلمة المرور غلط!</div>
+  </div>
+</div>
+ 
+<!-- ══ ADMIN APP ══ -->
+<div id="adminApp">
+ 
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">LEGISTA</div>
+ 
+    <div class="sidebar-label">الرئيسية</div>
+    <button class="nav-item active" onclick="showSection('stats')">
+      <span class="icon">📊</span> الإحصائيات
+    </button>
+ 
+    <div class="sidebar-label">المستخدمون</div>
+    <button class="nav-item" onclick="showSection('users')">
+      <span class="icon">👥</span> المستخدمين
+    </button>
+    <button class="nav-item" onclick="showSection('payments')">
+      <span class="icon">💳</span> طلبات الاشتراك
+      <span class="nav-badge" id="pendingBadge" style="display:none">0</span>
+    </button>
+ 
+    <div class="sidebar-label">الدعم</div>
+    <button class="nav-item" onclick="showSection('complaints')">
+      <span class="icon">💬</span> الشكاوى والمقترحات
+      <span class="nav-badge" id="complaintsBadge" style="display:none">0</span>
+    </button>
+ 
+    <div class="sidebar-label">المحتوى</div>
+    <button class="nav-item" onclick="showSection('templates')">
+      <span class="icon">📄</span> إدارة الصيغ
+    </button>
+ 
+    <div class="sidebar-footer">LEGISTA Admin v1.0</div>
+  </aside>
+ 
+  <!-- MAIN -->
+  <main class="main-content">
+ 
+    <!-- ══ STATS ══ -->
+    <div class="section active" id="section-stats">
+      <div class="page-header">
+        <div class="page-title">لوحة الإحصائيات</div>
+        <div class="page-sub">نظرة عامة على أداء المنصة</div>
+      </div>
+ 
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-card-label">إجمالي المستخدمين</div>
+          <div class="stat-card-value" id="totalUsers">—</div>
+          <div class="stat-card-change">↑ مستخدم جديد</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">المشتركين المدفوعين</div>
+          <div class="stat-card-value gold" id="totalPaid">—</div>
+          <div class="stat-card-change" style="color:var(--gold-dark)">↑ مشترك نشط</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">طلبات الاشتراك</div>
+          <div class="stat-card-value" id="totalRequests">—</div>
+          <div class="stat-card-change" style="color:var(--warning)">في الانتظار</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">إجمالي الأرباح</div>
+          <div class="stat-card-value green" id="totalRevenue">—</div>
+          <div class="stat-card-change">جنيه مصري</div>
+        </div>
+      </div>
+ 
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">المستخدمون خلال الأشهر الستة الأخيرة</div>
+          <canvas id="usersChart" height="120"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">توزيع المستخدمين</div>
+          <canvas id="pieChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- ══ USERS ══ -->
+    <div class="section" id="section-users">
+      <div class="page-header">
+        <div class="page-title">المستخدمون</div>
+        <div class="page-sub">إدارة جميع مستخدمي المنصة</div>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">قائمة المستخدمين</div>
+          <input class="search-input" placeholder="بحث باسم أو إيميل..." id="userSearch" oninput="filterUsers()" />
+        </div>
+        <div id="usersTableWrap"><div class="loading">جاري التحميل...</div></div>
+      </div>
+    </div>
+ 
+    <!-- ══ PAYMENTS ══ -->
+    <div class="section" id="section-payments">
+      <div class="page-header">
+        <div class="page-title">طلبات الاشتراك</div>
+        <div class="page-sub">مراجعة طلبات الدفع وإثباتات التحويل</div>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">الطلبات الواردة</div>
+        </div>
+        <div id="paymentsTableWrap"><div class="loading">جاري التحميل...</div></div>
+      </div>
+    </div>
+ 
+    <!-- ══ COMPLAINTS ══ -->
+    <div class="section" id="section-complaints">
+      <div class="page-header">
+        <div class="page-title">الشكاوى والمقترحات</div>
+        <div class="page-sub">تواصل مع المستخدمين ومتابعة الشكاوى</div>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">الرسائل الواردة</div>
+        </div>
+        <div id="complaintsTableWrap"><div class="loading">جاري التحميل...</div></div>
+      </div>
+    </div>
+ 
+    <!-- ══ TEMPLATES ══ -->
+    <div class="section" id="section-templates">
+      <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="page-title">إدارة الصيغ</div>
+          <div class="page-sub">إضافة وتعديل الصيغ القانونية</div>
+        </div>
+        <button class="btn btn-gold" onclick="openAddTemplate()">+ إضافة صيغة</button>
+      </div>
+      <div class="table-card">
+        <div id="templatesTableWrap"><div class="loading">جاري التحميل...</div></div>
+      </div>
+    </div>
+ 
+  </main>
+</div>
+ 
+<!-- ══ MODAL: طلب اشتراك ══ -->
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-title">تفاصيل طلب الاشتراك</div>
+      <button class="modal-close" onclick="closeModal('paymentModal')">✕</button>
+    </div>
+    <div class="modal-body" id="paymentModalBody"></div>
+  </div>
+</div>
+ 
+<!-- ══ MODAL: شكوى ══ -->
+<div class="modal-overlay" id="complaintModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-title">تفاصيل الشكوى / المقترح</div>
+      <button class="modal-close" onclick="closeModal('complaintModal')">✕</button>
+    </div>
+    <div class="modal-body" id="complaintModalBody"></div>
+  </div>
+</div>
+ 
+<!-- ══ MODAL: إضافة صيغة ══ -->
+<div class="modal-overlay" id="templateModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-title" id="templateModalTitle">إضافة صيغة جديدة</div>
+      <button class="modal-close" onclick="closeModal('templateModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">اسم الصيغة</label>
+        <input class="form-input" id="tplName" placeholder="مثال: عقد إيجار سكني" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">التصنيف</label>
+        <select class="form-select" id="tplCategory">
+          <option>عقود</option>
+          <option>إنذارات</option>
+          <option>توكيلات</option>
+          <option>محاضر</option>
+          <option>مذكرات</option>
+          <option>شكاوى</option>
+          <option>أخرى</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الوصف</label>
+        <textarea class="form-textarea" id="tplDesc" placeholder="وصف مختصر للصيغة..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">متاح لـ</label>
+        <select class="form-select" id="tplAccess">
+          <option value="all">الجميع</option>
+          <option value="paid">المشتركين فقط</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button class="btn btn-gold" style="flex:1" onclick="saveTemplate()">حفظ الصيغة</button>
+        <button class="btn btn-gray" onclick="closeModal('templateModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<script>
+// ══ ACCESS ══
+const SECRET = 'omar0801#';
+ 
+function checkAccess() {
+  const val = document.getElementById('accessInput').value;
+  // فحص الـ URL parameter أو الـ input
+  if (val === SECRET || getUrlSecret() === SECRET) {
+    document.getElementById('accessScreen').style.display = 'none';
+    document.getElementById('adminApp').style.display = 'block';
+    initAdmin();
+  } else {
+    document.getElementById('accessError').style.display = 'block';
+    document.getElementById('accessInput').style.borderColor = '#8B1A1A';
+  }
+}
+ 
+function getUrlSecret() {
+  const hash = window.location.hash.replace('#', '');
+  return hash;
+}
+ 
+document.getElementById('accessInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkAccess();
+});
+ 
+// فحص URL عند التحميل
+window.addEventListener('load', () => {
+  if (getUrlSecret() === SECRET) {
+    document.getElementById('accessScreen').style.display = 'none';
+    document.getElementById('adminApp').style.display = 'block';
+    initAdmin();
+  }
+});
+ 
+// ══ NAVIGATION ══
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+ 
+// ══ MODAL ══
+function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow = ''; }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); });
+});
+ 
+// ══ INIT ══
+let db, fbOps;
+let allUsers = [], allPayments = [], allComplaints = [], allTemplates = [];
+ 
+function initAdmin() {
+  if (window.firebaseReady) {
+    db = window.db;
+    fbOps = window.fbCollections;
+    loadAll();
+  } else {
+    window.addEventListener('firebaseReady', () => {
+      db = window.db;
+      fbOps = window.fbCollections;
+      loadAll();
+    });
+  }
+}
+ 
+async function loadAll() {
+  await Promise.all([loadUsers(), loadPayments(), loadComplaints(), loadTemplates()]);
+  renderStats();
+  renderCharts();
+}
+ 
+// ══ USERS ══
+async function loadUsers() {
+  try {
+    const snap = await fbOps.getDocs(fbOps.collection(db, 'users'));
+    allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderUsersTable(allUsers);
+    updateBadges();
+  } catch(e) {
+    document.getElementById('usersTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">تأكد من إعدادات Firestore</div></div>';
+  }
+}
+ 
+function renderUsersTable(users) {
+  if (!users.length) {
+    document.getElementById('usersTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-text">لا يوجد مستخدمون بعد</div></div>';
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>الاسم</th><th>البريد الإلكتروني</th><th>تاريخ التسجيل</th><th>الحالة</th><th>إجراء</th>
+  </tr></thead><tbody>`;
+  users.forEach(u => {
+    const date = u.createdAt ? new Date(u.createdAt).toLocaleDateString('ar-EG') : '—';
+    const isPaid = u.subscription === 'paid';
+    html += `<tr>
+      <td><strong>${u.name || '—'}</strong></td>
+      <td style="direction:ltr;text-align:right">${u.email || '—'}</td>
+      <td>${date}</td>
+      <td><span class="badge ${isPaid ? 'badge-paid' : 'badge-free'}">${isPaid ? 'مدفوع' : 'مجاني'}</span></td>
+      <td>
+        <button class="btn ${isPaid ? 'btn-danger' : 'btn-success'}" onclick="toggleSubscription('${u.id}', '${u.subscription}')">
+          ${isPaid ? 'إلغاء الاشتراك' : 'تفعيل مدفوع'}
+        </button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('usersTableWrap').innerHTML = html;
+}
+ 
+function filterUsers() {
+  const q = document.getElementById('userSearch').value.toLowerCase();
+  const filtered = allUsers.filter(u => (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
+  renderUsersTable(filtered);
+}
+ 
+async function toggleSubscription(userId, current) {
+  const newSub = current === 'paid' ? 'free' : 'paid';
+  try {
+    await fbOps.updateDoc(fbOps.doc(db, 'users', userId), { subscription: newSub });
+    await loadUsers();
+    renderStats();
+  } catch(e) { alert('حدث خطأ: ' + e.message); }
+}
+ 
+// ══ PAYMENTS ══
+async function loadPayments() {
+  try {
+    const snap = await fbOps.getDocs(fbOps.collection(db, 'payment_requests'));
+    allPayments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderPaymentsTable();
+    updateBadges();
+  } catch(e) {
+    document.getElementById('paymentsTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">تأكد من إعدادات Firestore</div></div>';
+  }
+}
+ 
+function renderPaymentsTable() {
+  if (!allPayments.length) {
+    document.getElementById('paymentsTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">💳</div><div class="empty-text">لا يوجد طلبات اشتراك بعد</div></div>';
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>البريد الإلكتروني</th><th>رقم الواتس</th><th>التاريخ</th><th>الحالة</th><th>إجراء</th>
+  </tr></thead><tbody>`;
+  allPayments.forEach(p => {
+    const date = p.createdAt ? new Date(p.createdAt).toLocaleDateString('ar-EG') : '—';
+    const statusMap = { pending: 'badge-pending', approved: 'badge-paid', rejected: 'badge-rejected' };
+    const statusLabel = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض' };
+    html += `<tr>
+      <td style="direction:ltr;text-align:right">${p.email || '—'}</td>
+      <td>
+        <a class="whatsapp-link" href="https://wa.me/${p.whatsapp}" target="_blank">
+          📱 ${p.whatsapp || '—'}
+        </a>
+      </td>
+      <td>${date}</td>
+      <td><span class="badge ${statusMap[p.status] || 'badge-pending'}">${statusLabel[p.status] || 'قيد المراجعة'}</span></td>
+      <td><button class="btn btn-gold" onclick="viewPayment('${p.id}')">عرض التفاصيل</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('paymentsTableWrap').innerHTML = html;
+}
+ 
+function viewPayment(id) {
+  const p = allPayments.find(x => x.id === id);
+  if (!p) return;
+  const date = p.createdAt ? new Date(p.createdAt).toLocaleDateString('ar-EG') : '—';
+  let html = `
+    ${p.receiptUrl ? `<img class="modal-img" src="${p.receiptUrl}" alt="إثبات التحويل" />` : '<div class="empty-state"><div class="empty-icon">🖼️</div><div class="empty-text">لا يوجد صورة</div></div>'}
+    <div class="info-row"><div class="info-label">البريد</div><div class="info-value" style="direction:ltr">${p.email || '—'}</div></div>
+    <div class="info-row"><div class="info-label">واتس</div><div class="info-value">
+      <a class="whatsapp-link" href="https://wa.me/${p.whatsapp}" target="_blank">📱 فتح المحادثة — ${p.whatsapp}</a>
+    </div></div>
+    <div class="info-row"><div class="info-label">التاريخ</div><div class="info-value">${date}</div></div>
+    <div class="info-row"><div class="info-label">الملاحظات</div><div class="info-value">${p.notes || '—'}</div></div>
+    <div class="modal-actions">
+      ${p.status !== 'approved' ? `<button class="btn btn-success" style="flex:1" onclick="approvePayment('${id}')">✓ قبول وتفعيل الاشتراك</button>` : ''}
+      ${p.status !== 'rejected' ? `<button class="btn btn-danger" style="flex:1" onclick="rejectPayment('${id}')">✗ رفض الطلب</button>` : ''}
+    </div>`;
+  document.getElementById('paymentModalBody').innerHTML = html;
+  openModal('paymentModal');
+}
+ 
+async function approvePayment(id) {
+  const p = allPayments.find(x => x.id === id);
+  if (!p) return;
+  try {
+    await fbOps.updateDoc(fbOps.doc(db, 'payment_requests', id), { status: 'approved' });
+    // تحديث المستخدم
+    const userSnap = await fbOps.getDocs(fbOps.collection(db, 'users'));
+    const userDoc = userSnap.docs.find(d => d.data().email === p.email);
+    if (userDoc) {
+      await fbOps.updateDoc(fbOps.doc(db, 'users', userDoc.id), { subscription: 'paid' });
+    }
+    closeModal('paymentModal');
+    await loadPayments();
+    await loadUsers();
+    renderStats();
+    alert('✓ تم تفعيل الاشتراك بنجاح!');
+  } catch(e) { alert('خطأ: ' + e.message); }
+}
+ 
+async function rejectPayment(id) {
+  try {
+    await fbOps.updateDoc(fbOps.doc(db, 'payment_requests', id), { status: 'rejected' });
+    closeModal('paymentModal');
+    await loadPayments();
+    updateBadges();
+  } catch(e) { alert('خطأ: ' + e.message); }
+}
+ 
+// ══ COMPLAINTS ══
+async function loadComplaints() {
+  try {
+    const snap = await fbOps.getDocs(fbOps.collection(db, 'complaints'));
+    allComplaints = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderComplaintsTable();
+    updateBadges();
+  } catch(e) {
+    document.getElementById('complaintsTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">تأكد من إعدادات Firestore</div></div>';
+  }
+}
+ 
+function renderComplaintsTable() {
+  if (!allComplaints.length) {
+    document.getElementById('complaintsTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">💬</div><div class="empty-text">لا يوجد شكاوى أو مقترحات بعد</div></div>';
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>النوع</th><th>البريد الإلكتروني</th><th>الرسالة</th><th>التاريخ</th><th>إجراء</th>
+  </tr></thead><tbody>`;
+  allComplaints.forEach(c => {
+    const date = c.createdAt ? new Date(c.createdAt).toLocaleDateString('ar-EG') : '—';
+    const typeLabel = c.type === 'complaint' ? '🔴 شكوى' : '🟢 مقترح';
+    html += `<tr>
+      <td>${typeLabel}</td>
+      <td style="direction:ltr;text-align:right">${c.email || '—'}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.message || '—'}</td>
+      <td>${date}</td>
+      <td><button class="btn btn-gold" onclick="viewComplaint('${c.id}')">عرض</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('complaintsTableWrap').innerHTML = html;
+}
+ 
+function viewComplaint(id) {
+  const c = allComplaints.find(x => x.id === id);
+  if (!c) return;
+  const date = c.createdAt ? new Date(c.createdAt).toLocaleDateString('ar-EG') : '—';
+  const typeLabel = c.type === 'complaint' ? '🔴 شكوى' : '🟢 مقترح';
+  let html = `
+    <div class="info-row"><div class="info-label">النوع</div><div class="info-value">${typeLabel}</div></div>
+    <div class="info-row"><div class="info-label">البريد</div><div class="info-value" style="direction:ltr">${c.email || '—'}</div></div>
+    <div class="info-row"><div class="info-label">التاريخ</div><div class="info-value">${date}</div></div>
+    ${c.whatsapp ? `<div class="info-row"><div class="info-label">واتس</div><div class="info-value">
+      <a class="whatsapp-link" href="https://wa.me/${c.whatsapp}" target="_blank">📱 فتح المحادثة — ${c.whatsapp}</a>
+    </div></div>` : ''}
+    <div style="background:var(--bg2);border-radius:10px;padding:16px;margin-top:12px;font-size:13px;line-height:2">
+      ${c.message || '—'}
+    </div>`;
+  document.getElementById('complaintModalBody').innerHTML = html;
+  openModal('complaintModal');
+}
+ 
+// ══ TEMPLATES ══
+async function loadTemplates() {
+  try {
+    const snap = await fbOps.getDocs(fbOps.collection(db, 'templates'));
+    allTemplates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderTemplatesTable();
+  } catch(e) {
+    document.getElementById('templatesTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">تأكد من إعدادات Firestore</div></div>';
+  }
+}
+ 
+function renderTemplatesTable() {
+  if (!allTemplates.length) {
+    document.getElementById('templatesTableWrap').innerHTML = '<div class="empty-state"><div class="empty-icon">📄</div><div class="empty-text">لا يوجد صيغ بعد — اضغط "إضافة صيغة"</div></div>';
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>اسم الصيغة</th><th>التصنيف</th><th>متاح لـ</th><th>إجراء</th>
+  </tr></thead><tbody>`;
+  allTemplates.forEach(t => {
+    html += `<tr>
+      <td><strong>${t.name || '—'}</strong><br><span style="font-size:11px;color:var(--gray)">${t.desc || ''}</span></td>
+      <td><span class="badge badge-free">${t.category || '—'}</span></td>
+      <td><span class="badge ${t.access === 'paid' ? 'badge-paid' : 'badge-free'}">${t.access === 'paid' ? 'مشتركين فقط' : 'الجميع'}</span></td>
+      <td style="display:flex;gap:8px;padding:14px 20px">
+        <button class="btn btn-gray" onclick="editTemplate('${t.id}')">تعديل</button>
+        <button class="btn btn-danger" onclick="deleteTemplate('${t.id}')">حذف</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('templatesTableWrap').innerHTML = html;
+}
+ 
+let editingTemplateId = null;
+ 
+function openAddTemplate() {
+  editingTemplateId = null;
+  document.getElementById('templateModalTitle').textContent = 'إضافة صيغة جديدة';
+  document.getElementById('tplName').value = '';
+  document.getElementById('tplDesc').value = '';
+  document.getElementById('tplAccess').value = 'all';
+  openModal('templateModal');
+}
+ 
+function editTemplate(id) {
+  const t = allTemplates.find(x => x.id === id);
+  if (!t) return;
+  editingTemplateId = id;
+  document.getElementById('templateModalTitle').textContent = 'تعديل الصيغة';
+  document.getElementById('tplName').value = t.name || '';
+  document.getElementById('tplCategory').value = t.category || 'عقود';
+  document.getElementById('tplDesc').value = t.desc || '';
+  document.getElementById('tplAccess').value = t.access || 'all';
+  openModal('templateModal');
+}
+ 
+async function saveTemplate() {
+  const data = {
+    name: document.getElementById('tplName').value.trim(),
+    category: document.getElementById('tplCategory').value,
+    desc: document.getElementById('tplDesc').value.trim(),
+    access: document.getElementById('tplAccess').value,
+    updatedAt: Date.now()
+  };
+  if (!data.name) { alert('ادخل اسم الصيغة'); return; }
+  try {
+    if (editingTemplateId) {
+      await fbOps.updateDoc(fbOps.doc(db, 'templates', editingTemplateId), data);
+    } else {
+      await fbOps.addDoc(fbOps.collection(db, 'templates'), { ...data, createdAt: Date.now() });
+    }
+    closeModal('templateModal');
+    await loadTemplates();
+  } catch(e) { alert('خطأ: ' + e.message); }
+}
+ 
+async function deleteTemplate(id) {
+  if (!confirm('هتحذف الصيغة دي؟')) return;
+  try {
+    await fbOps.deleteDoc(fbOps.doc(db, 'templates', id));
+    await loadTemplates();
+  } catch(e) { alert('خطأ: ' + e.message); }
+}
+ 
+// ══ STATS ══
+function renderStats() {
+  const totalUsers = allUsers.length;
+  const totalPaid = allUsers.filter(u => u.subscription === 'paid').length;
+  const pendingPayments = allPayments.filter(p => p.status === 'pending').length;
+  const revenue = totalPaid * 99; // افتراض 99 جنيه للاشتراك
+ 
+  document.getElementById('totalUsers').textContent = totalUsers;
+  document.getElementById('totalPaid').textContent = totalPaid;
+  document.getElementById('totalRequests').textContent = pendingPayments;
+  document.getElementById('totalRevenue').textContent = revenue.toLocaleString('ar-EG') + ' ج';
+}
+ 
+function updateBadges() {
+  const pending = allPayments.filter(p => p.status === 'pending').length;
+  const pb = document.getElementById('pendingBadge');
+  pb.style.display = pending > 0 ? 'inline-block' : 'none';
+  pb.textContent = pending;
+ 
+  const cb = document.getElementById('complaintsBadge');
+  cb.style.display = allComplaints.length > 0 ? 'inline-block' : 'none';
+  cb.textContent = allComplaints.length;
+}
+ 
+// ══ CHARTS ══
+let usersChartInstance, pieChartInstance;
+ 
+function renderCharts() {
+  const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو'];
+  const usersData = [0, 0, 0, 0, 0, allUsers.length];
+  const paidData = [0, 0, 0, 0, 0, allUsers.filter(u => u.subscription === 'paid').length];
+ 
+  if (usersChartInstance) usersChartInstance.destroy();
+  usersChartInstance = new Chart(document.getElementById('usersChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'المستخدمون', data: usersData, borderColor: '#B8941A', backgroundColor: 'rgba(184,148,26,0.08)', tension: 0.4, fill: true },
+        { label: 'المشتركون', data: paidData, borderColor: '#1A7A4A', backgroundColor: 'rgba(26,122,74,0.08)', tension: 0.4, fill: true }
+      ]
+    },
+    options: { plugins: { legend: { labels: { font: { family: 'Cairo' } } } }, scales: { x: { ticks: { font: { family: 'Cairo' } } }, y: { ticks: { font: { family: 'Cairo' } } } } }
+  });
+ 
+  const freeCount = allUsers.filter(u => u.subscription !== 'paid').length;
+  const paidCount = allUsers.filter(u => u.subscription === 'paid').length;
+ 
+  if (pieChartInstance) pieChartInstance.destroy();
+  pieChartInstance = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['مجاني', 'مدفوع'],
+      datasets: [{ data: [freeCount || 1, paidCount], backgroundColor: ['#E8E2D4', '#B8941A'], borderWidth: 0 }]
+    },
+    options: { plugins: { legend: { labels: { font: { family: 'Cairo' } } } }, cutout: '65%' }
+  });
+}
+</script>
+</body>
+</html>
+ 
